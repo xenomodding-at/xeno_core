@@ -1,0 +1,71 @@
+name: Custom Core Framework Server
+author: Custom
+description: Kompletter FXServer mit core_framework (ESX-kompatibler Ersatz fuer es_extended, inkl. Anti-Cheat) statt Standard-ESX.
+version: 1.0.0
+
+tasks:
+  # ===== Basis-Ressourcenordner anlegen =====
+  - action: download_github
+    repo: citizenfx/cfx-server-data
+    ref: master
+    subpath: '/'
+
+  - action: ensure_max_resources
+    quantity: 100
+
+  - action: connect_database
+    connection_string: '{{ db_connection_string }}'
+
+  # ===== oxmysql installieren =====
+  - action: download_github
+    repo: overextended/oxmysql
+    ref: main
+    path: resources/[core]/oxmysql
+
+  # ===== Eigenen core_framework herunterladen =====
+  # Ersetze 'DEINUSER/DEINREPO' durch dein eigenes GitHub-Repo, in dem
+  # der core_framework-Ordner liegt (siehe Hinweis unten im Recipe).
+  - action: download_github
+    repo: xenomodding-at/xeno_core
+    ref: main
+    subpath: '/core_framework'
+    path: resources/[core]/core_framework
+
+  # ===== server.cfg schreiben =====
+  - action: replace_string
+    file: server.cfg
+    search: '# == ENDPOINTS =='
+    replace: |
+      # == ENDPOINTS ==
+      endpoint_add_tcp "0.0.0.0:30120"
+      endpoint_add_udp "0.0.0.0:30120"
+
+  - action: write_file
+    file: server.cfg
+    append: true
+    data: |
+
+      # ===== Datenbank =====
+      set mysql_connection_string "{{ db_connection_string }}"
+
+      # ===== Core Resources =====
+      ensure oxmysql
+      ensure core_framework
+
+      # ===== Server Info =====
+      sv_hostname "Custom Core Server"
+      sets sv_projectName "Custom Core"
+      sets locale "de"
+
+      # ===== Lizenzschluessel (manuell eintragen!) =====
+      # sv_licenseKey "CHANGE-ME"
+
+  - action: print
+    text: |
+      ============================================
+      Setup abgeschlossen!
+      Bitte noch manuell erledigen:
+      1. sv_licenseKey in server.cfg eintragen (https://keymaster.fivem.net)
+      2. Datenbank 'core_framework/server/database/schema.sql' wird beim
+         ersten Start automatisch importiert
+      ============================================
